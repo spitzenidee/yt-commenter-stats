@@ -1,0 +1,395 @@
+/* YT Commenter Stats — clean, modern, dependency-free styling. */
+:root {
+  --bg: #0f1115;
+  --bg-card: #171a21;
+  --bg-card-2: #1d212b;
+  --border: #2a2f3a;
+  --text: #e6e9ef;
+  --text-dim: #9aa3b2;
+  --accent: #4f8cff;
+  --accent-2: #34d399;
+  --warn: #f5b942;
+  --danger: #f87171;
+  --radius: 10px;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+code { background: var(--bg-card-2); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+.hint { color: var(--text-dim); font-weight: normal; font-size: 0.85em; }
+
+/* ---------- init error banner ---------- */
+/* Shown when the init chain throws — the page must never be silently
+ * blank. Sticky at the top so it stays visible while scrolling. */
+.init-error {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 10px 24px;
+  background: var(--danger);
+  color: #1a0505;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.init-error #init-error-msg {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.init-error .hint { color: inherit; opacity: 0.8; }
+
+/* ---------- header ---------- */
+#header {
+  background: linear-gradient(135deg, #141824 0%, #10131a 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 24px;
+}
+#header h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 650; }
+#capture-meta { color: var(--text-dim); font-size: 0.9rem; }
+#totals { margin-top: 6px; font-size: 0.95rem; }
+#totals b { color: var(--accent); }
+
+/* ---------- filter bar ---------- */
+#filter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: flex-end;
+  background: rgba(15, 17, 21, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+}
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group > label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.filter-group.checkbox { flex-direction: row; align-items: center; gap: 6px; }
+.filter-group.checkbox label { text-transform: none; letter-spacing: 0; font-size: 0.9rem; color: var(--text); }
+
+input, select, button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+input[type="search"], input[type="date"], input[type="number"] { min-width: 130px; }
+select { min-width: 120px; cursor: pointer; }
+button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+
+/* multiselect */
+.multiselect { position: relative; }
+.ms-toggle { min-width: 170px; text-align: left; }
+
+/* Commenter panel (C8): a bottom sheet on mobile/tablet (<1100px) and a
+   persistent left sidebar on desktop (>=1100px, see the media query below).
+   A direct child of <body> so position:fixed is viewport-relative (the
+   filter bar's backdrop-filter would otherwise become its containing
+   block). */
+.ms-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: none;
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: var(--shadow);
+  padding: 12px;
+  z-index: 200;
+}
+.ms-panel[hidden] { display: none; }
+/* Panel head: title + selection label (the label moved out of the toggle
+   button, which keeps its own copy for the mobile/tablet control). */
+.ms-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ms-head .ms-title { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-dim); }
+.ms-head .ms-label { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+.ms-actions { display: flex; gap: 8px; }
+.ms-actions button { flex: 1; font-size: 0.85rem; padding: 4px 8px; }
+.ms-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.ms-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 0.92rem;
+}
+.ms-item:hover { background: var(--bg-card-2); }
+.ms-item input { accent-color: var(--accent); }
+.ms-item .ms-country { margin-left: auto; color: var(--text-dim); font-size: 0.8rem; }
+
+.preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.preset { font-size: 0.82rem; padding: 4px 10px; }
+
+/* Active-filter chips (1.1): a full-width row under the filter controls,
+   one chip per active filter, each with a × that clears just that filter. */
+.active-filters { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.active-filters[hidden] { display: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 2px 6px 2px 10px;
+  font-size: 0.82rem;
+}
+.chip-x {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 0 5px;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  border-radius: 50%;
+}
+.chip-x:hover { color: var(--danger); background: rgba(248, 113, 113, 0.15); border-color: transparent; }
+
+/* Age-basis segmented control (at analysis | at video release). */
+.age-basis.active { border-color: var(--accent); color: var(--accent); }
+.age-basis:disabled { opacity: 0.45; cursor: not-allowed; }
+.age-basis:disabled:hover { border-color: var(--border); }
+
+/* Bottom-sheet close button: visible on mobile/tablet, hidden on desktop
+   where the panel is a persistent sidebar (see the >=1100px query). */
+.ms-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+/* Desktop (>=1100px, C8): the panel becomes a persistent left sidebar — a
+   fixed full-height left column, always visible (the hidden attribute is
+   overridden), never overlaid or underlaid; the page content is offset to
+   make room and uses all remaining width. No breakpoint collapse of the
+   main content. */
+@media (min-width: 1100px) {
+  .ms-panel {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 300px;
+    height: 100vh;
+    border-radius: 0;
+    border-top: none;
+    border-bottom: none;
+    border-left: none;
+    padding: 16px;
+    z-index: 100;
+  }
+  .ms-panel[hidden] { display: flex; }
+  .ms-list { flex: 1; }
+  .ms-close { display: none; }
+  #init-error, #header, #filter-bar, main, footer { margin-left: 300px; }
+  /* The commenter filter group in the filter bar is redundant (the sidebar
+     holds the panel) — hidden on desktop. */
+  #commenter-group { display: none; }
+}
+
+/* ---------- main ---------- */
+/* Full-width single scroll surface (C7): no max-width cap, no viewport
+   lock — the page scrolls as one document and the content scales to the
+   window width. */
+main { padding: 20px 24px 40px; }
+
+/* Empty state (1.6): a zero-row selection shows this CTA instead of empty
+   charts and "—" KPIs. */
+.empty-state { margin-bottom: 20px; }
+.empty-state[hidden] { display: none; }
+.empty-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px 24px;
+  text-align: center;
+}
+.empty-card h2 { margin: 0 0 6px; font-size: 1.1rem; font-weight: 650; }
+.empty-card p { margin: 0 0 14px; color: var(--text-dim); }
+.empty-card button { border-color: var(--accent); color: var(--accent); }
+
+/* KPI cards */
+#kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.kpi .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.kpi .kpi-value { font-size: 1.45rem; font-weight: 650; margin-top: 2px; }
+.kpi .kpi-sub { font-size: 0.78rem; color: var(--text-dim); }
+
+/* charts */
+#charts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.chart-card.wide { grid-column: 1 / -1; }
+.chart-card h2 { margin: 0 0 8px; font-size: 0.95rem; font-weight: 600; color: var(--text-dim); }
+
+/* Age chart card: title + sub-1y detail toggle share the header row. */
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Right side of the age chart head: the 5.1 scoping hint + the 5.2
+ * unenriched-exclusion note + the sub-1y toggle, grouped so the title stays
+ * left. Empty hints collapse (inline spans with no text take no space). */
+.chart-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Age-skew scorecard (2.8): the composite one-glance card. */
+.scorecard { display: flex; gap: 10px; flex-wrap: wrap; }
+.score-item {
+  flex: 1 1 150px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.score-item .score-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.score-item .score-value { font-size: 1.3rem; font-weight: 650; margin-top: 2px; }
+.score-item .score-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+.skew-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.skew-strong { color: var(--danger); border-color: var(--danger); background: rgba(248, 113, 113, 0.12); }
+.skew-young { color: var(--warn); border-color: var(--warn); background: rgba(245, 185, 66, 0.12); }
+.skew-mild { color: #fbbf24; border-color: #fbbf24; background: rgba(251, 191, 36, 0.10); }
+.skew-ok { color: var(--accent-2); border-color: var(--accent-2); background: rgba(52, 211, 153, 0.10); }
+.skew-na { color: var(--text-dim); border-color: var(--border); }
+.chart-head .preset.active { border-color: var(--accent); color: var(--accent); }
+.chart-head .preset:disabled { opacity: 0.45; cursor: not-allowed; }
+.chart-head .preset:disabled:hover { border-color: var(--border); }
+.chart { width: 100%; height: 280px; }
+.chart-card.wide .chart { height: 340px; }
+
+/* tables */
+.table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 20px;
+}
+.table-card h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; }
+/* Table card head: title left, the collapse toggle + CSV export button
+   (1.3) right. The collapse toggle (C7) hides the table body + pagination;
+   the card head stays visible so the table can be re-opened. */
+.table-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.table-head h2 { margin: 0 0 10px; }
+.table-head-actions { display: flex; align-items: center; gap: 8px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+thead th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+thead th.num { text-align: right; }
+thead th:hover { color: var(--text); }
+thead th .arrow { color: var(--accent); }
+tbody td { padding: 7px 10px; border-bottom: 1px solid rgba(42, 47, 58, 0.55); vertical-align: top; }
+tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: rgba(79, 140, 255, 0.05); }
+td .badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  margin-left: 6px;
+}
+td .badge.reply { color: var(--accent-2); border-color: var(--accent-2); }
+td .badge.cross { color: var(--accent); border-color: var(--accent); }
+td .badge.unenriched { color: var(--warn); border-color: var(--warn); }
+
+/* Header note for commenters not enriched (enrichment cap). */
+.unenriched-note { color: var(--warn); font-size: 0.9em; cursor: help; }
+
+/* Multi-select: dim unenriched commenters + a small dot before the name. */
+.ms-item.ms-unenriched { opacity: 0.75; }
+.ms-item .ms-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}
+/* Expandable comment text (1.8): ellipsis by default; a click toggles the
+   full text (delegated handler in app.js). */
+td .text-cell { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+td .text-cell.expanded { white-space: pre-wrap; overflow: visible; text-overflow: clip; }
+
+/* pagination */
+.pagination { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+.pagination button { min-width: 34px; }
+.pagination .page-info { color: var(--text-dim); font-size: 0.85rem; }
+
+footer {
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  padding: 14px 24px 24px;
+}
+
+/* Tables (C7): single column under the charts at every width. The tables
+   section flows in normal document order (kpis → charts → tables); no
+   nested scroll areas — only the page scrolls. */
+
+@media (max-width: 900px) {
+  #charts { grid-template-columns: 1fr; }
+  #filter-bar { padding: 10px 14px; }
+  main { padding: 14px; }
+  /* Mobile: the bottom sheet (C8 base style) gets a full-width search
+     input. The sheet overlays page content (intended), never the filter
+     controls, and has its own scroll + close button. */
+  #ms-search { width: 100%; }
+}
