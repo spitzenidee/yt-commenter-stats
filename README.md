@@ -11,6 +11,8 @@ stores everything in sqlite, and renders a **static website** you open
 straight from the filesystem. All slicing & statistics run **in your browser**
 (ECharts) — no backend.
 
+![yt-commenter-stats screenshot](yt-commenter-stats_screenshot.png)
+
 ## Disclaimer
 
 This repository has been completely established, maintained and developed via local AI (Swift-1.5-Qwen-3.8-27B, llama.cpp, KanbanBoard-based "ralph-loop", as illustrated in https://github.com/spitzenidee/genai_stack_for_24gb_vram).
