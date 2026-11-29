@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
+<title>YT Commenter Stats</title>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/echarts.min.js"></script>
+</head>
+<body>
+<div id="init-error" class="init-error" role="alert" hidden>
+  <strong>⚠ The page failed to initialize.</strong>
+  <span id="init-error-msg"></span>
+  <span class="hint">Filter controls may still work — try reloading the page.</span>
+</div>
+<header id="header">
+  <div class="header-inner">
+    <h1 id="video-title">Loading…</h1>
+    <div id="video-url"></div>
+    <div id="capture-meta"></div>
+    <div id="totals"></div>
+  </div>
+</header>
+
+<nav id="filter-bar" aria-label="Filters">
+  <div class="filter-group" id="commenter-group">
+    <label>Commenters</label>
+    <div class="multiselect" id="commenter-select">
+      <button type="button" class="ms-toggle" id="ms-toggle" aria-haspopup="listbox" aria-controls="ms-panel">
+        <span id="ms-toggle-label">All</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <label for="f-video">Video</label>
+    <select id="f-video">
+      <option value="all" selected>All videos</option>
+      <option value="input">Input video only</option>
+      <option value="cross">Cross-video only</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label for="f-from">From</label>
+    <input type="date" id="f-from">
+  </div>
+  <div class="filter-group">
+    <label for="f-to">To</label>
+    <input type="date" id="f-to">
+  </div>
+  <div class="filter-group">
+    <label for="f-gran">Time chart</label>
+    <select id="f-gran">
+      <option value="day" selected>Day</option>
+      <option value="week">Week</option>
+      <option value="month">Month</option>
+      <option value="year">Year</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label for="f-likes">Min likes</label>
+    <input type="number" id="f-likes" min="0" step="1" placeholder="0">
+  </div>
+  <div class="filter-group">
+    <label>Account age</label>
+    <div class="preset-row" id="age-basis-row">
+      <button type="button" class="preset age-basis active" id="age-basis-analysis" data-age-basis="analysis">At analysis</button>
+      <button type="button" class="preset age-basis" id="age-basis-release" data-age-basis="release">At video release</button>
+      <button type="button" class="preset age-basis" id="age-basis-comment" data-age-basis="comment">At comment time</button>
+    </div>
+    <div class="preset-row">
+      <input type="number" id="f-age-min" min="0" step="0.5" placeholder="Min (y)">
+      <input type="number" id="f-age-max" min="0" step="0.5" placeholder="Max (y)">
+    </div>
+    <div class="preset-row">
+      <button type="button" class="preset age-preset" data-age-preset="fresh">Fresh &lt;1y</button>
+      <button type="button" class="preset age-preset" data-age-preset="mid">Mid 3–7y</button>
+      <button type="button" class="preset age-preset" data-age-preset="old">Old &gt;10y</button>
+      <button type="button" class="preset age-preset" id="age-preset-pm7" data-age-preset="pm7" disabled>±7d</button>
+      <button type="button" class="preset age-preset" id="age-preset-pm30" data-age-preset="pm30" disabled>±30d</button>
+    </div>
+  </div>
+  <div class="filter-group checkbox">
+    <input type="checkbox" id="f-replies">
+    <label for="f-replies">Replies only</label>
+  </div>
+  <div class="filter-group">
+    <button type="button" id="f-reset">Reset</button>
+  </div>
+  <div class="filter-group presets">
+    <label>Presets</label>
+    <div class="preset-row">
+      <button type="button" class="preset" data-preset="all">All</button>
+      <button type="button" class="preset" data-preset="7d">7 days</button>
+      <button type="button" class="preset" data-preset="30d">30 days</button>
+      <button type="button" class="preset" data-preset="year">This year</button>
+    </div>
+  </div>
+  <div class="active-filters" id="active-filters" hidden></div>
+</nav>
+
+<main>
+  <section id="empty-state" class="empty-state" hidden>
+    <div class="empty-card">
+      <h2>No comments match the current filters</h2>
+      <p>The combined filters exclude every row. Clear all filters to start over.</p>
+      <button type="button" id="empty-clear">Clear filters</button>
+    </div>
+  </section>
+
+  <section id="kpis" aria-label="Key statistics"></section>
+
+  <section id="charts" aria-label="Charts">
+    <div class="chart-card wide" id="scorecard-card">
+      <div class="chart-head">
+        <h2>Age-skew scorecard</h2>
+        <span class="hint" title="Documented heuristic (not a bot verdict): strong young skew = share &lt;30d ≥ 25% OR (created-after-release ≥ 10% AND share &lt;90d ≥ 50%); young skew = share &lt;90d ≥ 50% OR share &lt;30d ≥ 10% OR created-after-release ≥ 5%; mild young skew = share &lt;90d ≥ 25% OR share &lt;30d ≥ 5%; fewer than 10 known-age comments = insufficient data. Read with the heatmap: a burst of young accounts in a narrow time window is the classic bot pattern.">heuristic — not a verdict</span>
+      </div>
+      <div id="scorecard"></div>
+    </div>
+    <div class="chart-card wide"><h2>Comments over time</h2><div class="chart" id="chart-time"></div></div>
+    <div class="chart-card wide"><h2>Time × age heatmap (at comment time)</h2><div class="chart" id="chart-heatmap"></div></div>
+    <div class="chart-card"><h2>Comments per 3-hour bin (00–24)</h2><div class="chart" id="chart-3h"></div></div>
+    <div class="chart-card"><h2>Comments per weekday</h2><div class="chart" id="chart-weekday"></div></div>
+    <div class="chart-card" id="chart-age-card">
+      <div class="chart-head">
+        <h2 id="chart-age-title">Account age distribution</h2>
+        <div class="chart-head-right">
+          <span class="hint" id="chart-age-hint"></span>
+          <span class="hint" id="chart-age-unenriched"></span>
+          <button type="button" class="preset" id="age-fine-toggle" title="Sub-1y week/month granularity (the few-days-or-weeks signal)">Sub-1y detail</button>
+        </div>
+      </div>
+      <div class="chart" id="chart-age"></div>
+    </div>
+    <div class="chart-card"><h2>Age trend per time bucket (median / p25, at comment time)</h2><div class="chart" id="chart-trend"></div></div>
+    <div class="chart-card"><h2>Top commenters (by comments in selection)</h2><div class="chart" id="chart-top"></div></div>
+  </section>
+
+  <section id="tables" aria-label="Tables">
+    <div class="table-card" id="table-card-commenters">
+      <div class="table-head">
+        <h2>Commenters meta data <span class="hint" id="commenters-count"></span></h2>
+        <div class="table-head-actions">
+          <button type="button" class="preset" id="collapse-commenters" title="Collapse / expand this table">Hide</button>
+          <button type="button" class="preset" id="export-commenters" title="Download the filtered commenters table as CSV (all rows, not just the current page)">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="commenters-table-wrap">
+        <table id="commenters-table">
+          <thead>
+            <tr>
+              <th data-sort="name">Name</th>
+              <th data-sort="country">Country</th>
+              <th data-sort="created_at">Created</th>
+              <th data-sort="age_days" class="num">Age (days)</th>
+              <th data-sort="age_at_release" class="num">Age at release (days)</th>
+              <th data-sort="comments" class="num">Comments</th>
+              <th data-sort="cross_video_count" class="num">Cross-video</th>
+              <th data-sort="subs" class="num">Subscribers</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="commenters-pagination"></div>
+    </div>
+
+    <div class="table-card" id="table-card-comments">
+      <div class="table-head">
+        <h2>Comments details <span class="hint" id="comments-count"></span></h2>
+        <div class="table-head-actions">
+          <button type="button" class="preset" id="collapse-comments" title="Collapse / expand this table">Show</button>
+          <button type="button" class="preset" id="export-comments" title="Download the filtered comments table as CSV (all rows, not just the current page)">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="comments-table-wrap" hidden>
+        <table id="comments-table">
+          <thead>
+            <tr>
+              <th data-sort="ts">Timestamp</th>
+              <th data-sort="author">Author</th>
+              <th data-sort="video">Video</th>
+              <th data-sort="len" class="num">Length</th>
+              <th data-sort="likes" class="num">Likes</th>
+              <th>Text</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="comments-pagination"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="footer-meta"></span>
+  <span class="hint"> · data: <code>data.js</code> · no backend, all stats computed in your browser · dates &amp; 3-hour bins use your browser's local time zone</span>
+</footer>
+
+<!-- Commenter panel (C8): a persistent left sidebar on desktop (>=1100px)
+     and a bottom sheet on mobile/tablet (<1100px). A direct child of <body>
+     so its position:fixed is viewport-relative (the filter bar's
+     backdrop-filter would otherwise become its containing block). -->
+<div class="ms-panel" id="ms-panel" hidden>
+  <div class="ms-head">
+    <h2 class="ms-title">Commenters</h2>
+    <span id="ms-label">All</span>
+  </div>
+  <input type="search" id="ms-search" placeholder="Search commenters…" autocomplete="off">
+  <div class="ms-actions">
+    <button type="button" id="ms-all">Select all</button>
+    <button type="button" id="ms-none">Clear</button>
+    <button type="button" id="ms-close" class="ms-close" aria-label="Close">✕</button>
+  </div>
+  <div class="ms-list" id="ms-list" role="listbox" aria-multiselectable="true"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

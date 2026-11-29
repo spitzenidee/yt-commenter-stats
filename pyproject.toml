@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yt-commenter-stats"
+version = "1.0.0"
+description = "Deterministic YouTube video commenter account stats: comment + commenter harvest, exact timestamps via Data API v3, static in-browser stats site."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+dependencies = [
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.4"]
+
+[project.scripts]
+yt-commenter-stats = "yt_commenter_stats.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+# Non-strict to start — ratchet up over time (see the "typed parser
+# boundaries" card). The boundary layer (parsetypes.py) is fully typed;
+# the goal is a green gate, not perfection.
+python_version = "3.12"
+files = ["src", "tests"]
+warn_unused_configs = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
